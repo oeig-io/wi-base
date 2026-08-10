@@ -16,6 +16,7 @@
   - [Media Selection](#media-selection)
 - [README](#readme)
   - [Purpose](#purpose)
+  - [Discovery Over Inventory](#discovery-over-inventory)
   - [Structure](#structure)
   - [When to Create a README](#when-to-create-a-readme)
   - [Subdirectory README](#subdirectory-readme)
@@ -51,6 +52,7 @@ The following are core principles of maintaining clear, concise anti-fragile and
 - **Prioritize references over examples**: If work instructions exist, reference them (do not repeat them)
 - **Avoid line number references**: Use searchable string references (e.g., "see Parameters Record Pattern")
 - **Prefer search terms over file references**: use searchable string references instead direct file references when appropriate
+- **Do not inventory what the filesystem can list**: if a line is derivable from a filename plus a frontmatter `description`, replace the list with a discovery command — see [Discovery Over Inventory](#discovery-over-inventory)
 - **Skills reference skills, not READMEs**: Reference another skill by its name (the frontmatter `name`) — a README exists to help maintain a repo's work instructions, so anything an actor needs to succeed belongs in a skill
 - **Avoid numbered cross-references**: Reference sections by name, not number (e.g., "see UUID Pattern" not "see Pattern 13") - numbered references break when content is reordered
 - **Current references only**: Remove historical context and deprecated approaches
@@ -176,12 +178,39 @@ README documents serve a specific purpose in work instruction documentation: **c
 - Module/directory purpose and organizational integration
 - Conceptual overview of what problem it solves
 - Quick start examples showing typical usage patterns
-- Links to detailed work instructions (roles, tasks, tools)
+- Routing: which work instruction answers which need — see [Discovery Over Inventory](#discovery-over-inventory)
 
 **Implementation details belong in work instructions:**
 - Detailed step-by-step procedures → Task documents
 - Specific tool usage and parameters → Tool documents
 - Responsibilities and boundaries → Role documents
+
+### Discovery Over Inventory
+
+The purpose of this section is to decide what a README lists and what it leaves to a command.
+
+This is important because a hand-maintained list of a directory's contents is duplicated effort that grows every README and drifts. Each skill already declares what it is and when to reach for it in its frontmatter `description` — the one field an actor actually loads (see [Skill Description](#skill-description)). A README bullet that paraphrases that field creates a second source of truth, and the paraphrase is the copy that goes stale. The workspace `AGENTS.md` models the habit to copy: things are self-locating by name prefix rather than by a maintained list.
+
+**The test: if a line is derivable from a filename plus a frontmatter `description`, it is an index entry, not documentation.** Index entries are discovered, not written.
+
+| Derivable — discover it | Not derivable — write it |
+|-------------------------|--------------------------|
+| Which files exist | Why this repo exists |
+| What each one does | Which sibling to reach for when several look alike |
+| The directory layout | Dependency or reading order among them |
+| A script's flags (`--help`) | Relationships to other repos, and invariants spanning skills |
+| | Status of a named pattern whose skill is not written yet |
+
+Hand the reader the commands instead:
+
+```bash
+ls *-tool*                                    # what skills does this repo hold?
+rg -N '^description:' *-tool.md */SKILL.md    # what is each one for?
+```
+
+**Write the "which one?" section, not the "what exists?" list.** A reader arrives with a problem, not a wish to browse. A short table routing a need to a skill earns its words; a flat list of every artifact does not.
+
+**Exception — enumerate when each line carries something new.** A list is worth maintaining when it adds what a `description` cannot: reading or dependency order, a status marker for a pattern not yet written, or the axis that separates near-identical siblings. Keep it to one line per artifact, and make that line say something the `description` does not.
 
 ### Structure
 
@@ -190,16 +219,6 @@ README documents serve a specific purpose in work instruction documentation: **c
 
 Brief description of purpose and integration (2-3 sentences).
 
-## Quick Start
-
-[Simple example showing most common usage]
-
-## Work Instructions
-
-- [Link to relevant role documents]
-- [Link to relevant task documents]
-- [Link to relevant tool documents]
-
 ## Related Documentation
 
 [Links to external references or related modules]
@@ -207,7 +226,7 @@ Brief description of purpose and integration (2-3 sentences).
 
 ### When to Create a README
 
-**Every `wi-*` repository has a README at its root** — always, even when the repo holds a single work instruction. The root README exists so anyone (human or AI) can tell at a glance why the repo exists and where to go next. Keep it short: the repo name, a one- to two-sentence purpose, and links to the work instructions it contains.
+**Every `wi-*` repository has a README at its root** — always, even when the repo holds a single work instruction. The root README exists so anyone (human or AI) can tell at a glance why the repo exists and where to go next. Keep it short: the repo name, a one- to two-sentence purpose, and enough routing to reach the right work instruction — not an inventory of them (see [Discovery Over Inventory](#discovery-over-inventory)).
 
 Beyond the required root README, add a README inside a subdirectory only when that subdirectory needs its own conceptual grouping, quick-start, or navigation help — see [Subdirectory README](#subdirectory-readme).
 
@@ -227,7 +246,7 @@ This is important because it keeps navigation simple while preserving access to 
 - Subdirectory needs detailed context that would clutter parent
 
 **Parent-Child relationship:**
-- **Parent README**: Overview and references to subdirectories
+- **Parent README**: Overview, and the reason a reader would descend into a child — not a list of children
 - **Child README**: Detailed content specific to subdirectory
 - Parent references child: "See [subdirectory/README.md](subdirectory/README.md) for details"
 - Child does NOT reference parent (hierarchy is one-way)
@@ -240,7 +259,7 @@ This is important because it keeps navigation simple while preserving access to 
 **Subdirectory README content:**
 - Specific purpose of this subdirectory (why was it created)
 - How it differs from sibling directories
-- Structure and organization within subdirectory
+- How the subdirectory is organized when the layout is not self-evident — never a file-by-file inventory (see [Discovery Over Inventory](#discovery-over-inventory))
 
 ## Work Instruction Types
 
@@ -425,7 +444,7 @@ This is important because skills are *loaded*, not browsed. Only a skill's `desc
 
 **Size is the signal to split.** Under roughly 500 lines, prefer one self-sufficient `SKILL.md`. Past that, move the least-used material into `references/` and keep the entry point tight.
 
-> ⚠️ **Warning** - Do not put a README inside a skill's `scripts/` that restates how to use the scripts. That content belongs in `SKILL.md`, and the script's own `--help` header serves anyone at a terminal. A third copy drifts out of date.
+> ⚠️ **Warning** - Do not put a README inside a skill's `scripts/` that restates how to use the scripts. That content belongs in `SKILL.md`, and the script's own `--help` header serves anyone at a terminal. A third copy drifts out of date. The same holds for any artifact directory (`templates/`, `examples/`, `references/`): a file-by-file inventory there duplicates what `ls` and `SKILL.md` already give the reader.
 
 #### Skill Description
 
