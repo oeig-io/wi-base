@@ -569,8 +569,11 @@ This is important because correct structure ensures documents are scannable, nav
 As a general rule, include a 'Table of Contents' or TOC as the first `##` (H2). Here is a quick script to help visualize in list form the current TOC of any markdown document:
 
 ```
-./toc.sh <file.md>
+./toc.sh <file.md>            # print the TOC
+./toc.sh <file.md> --insert   # write it into the file, creating the '## TOC' section
 ```
+
+`--insert` is idempotent: it replaces the entries under an existing `## TOC` rather than adding a second one, so re-run it after changing headings.
 
 ## Markdown Task Lists
 
