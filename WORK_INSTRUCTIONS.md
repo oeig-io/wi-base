@@ -26,6 +26,7 @@
   - [Tasks](#tasks)
   - [Tools](#tools)
   - [Example: Training-Enriched Role Documentation](#example-training-enriched-role-documentation)
+- [Prompts](#prompts)
 - [Why Markdown](#why-markdown)
 - [Markdown Document Structure](#markdown-document-structure)
 - [Markdown Task Lists](#markdown-task-lists)
@@ -39,6 +40,8 @@
 ## Summary
 
 The purpose of this document is to help the team write clear, concise and conformant work instructions. Reference this document when making changes to any work instructions in any repository. Adhere to the following 'Document Maintenance Guidelines' section.
+
+It governs two layers, and they reach different distances. The **style** rules — DRY, purpose-first, word liability, no real data — govern everything we write anywhere, including prompts, READMEs, and commit messages. The **structure** rules — work instruction types, naming, frontmatter, and directory shape — govern `wi-*` repositories.
 
 ## Document Maintenance Guidelines
 
@@ -551,6 +554,23 @@ The purpose of this role is to process accounts payable invoices from receipt th
 
 This example shows organization-specific content (YOUR approval thresholds, YOUR terminology, YOUR escalation rules) rather than general concepts.
 
+## Prompts
+
+The purpose of this section is to distinguish a prompt from a work instruction, and to say where each belongs.
+
+This is important because a prompt looks like a task and is written by the same hand. Filed as one, it becomes a second copy of the procedure it invokes — or it drags instance detail (a container name, a project, one host's README) into a repo meant to be shared. The difference is *who chooses it*: an actor loads a skill when its `description` matches a situation (see [Skill Description](#skill-description)); a person types a prompt by name, already knowing what they want.
+
+| | Task work instruction | Prompt |
+|---|---|---|
+| Chosen by | an actor matching a situation | a person, by name |
+| Holds | the reusable procedure | the instance, the arguments, and a reference to the procedure |
+| Lives in | a `wi-*` repo | the repo that owns the instance (`host-*`, `install-*`) |
+| Named by | [Document Naming Convention](#document-naming-convention), type suffix included | the same convention minus the suffix — the filename becomes the command (`/backup-audit`) |
+
+**A `wi-*` repo holds no prompts.** Coordinating several tools into a repeatable sequence is a task — write the task. A prompt then narrows that task to one instance and supplies the details only that instance has.
+
+**When a prompt accumulates scope, checks, and boundaries, it has become a task.** Move that content into a task and leave the prompt thin: what is different here, what is known that helps, and what is out of bounds. Never let both carry the checklist.
+
 ## Why Markdown
 
 The purpose of this section is to explain why markdown is the preferred format for work instructions.
@@ -658,6 +678,7 @@ Here are guidelines for naming work instruction files:
 - Keep subdirectories one level deep (e.g., `scripts/`, `examples/`). The skill should still feel flat.
 - If you find yourself nesting further, reconsider whether the content belongs as a separate skill, in another repository, or as inline documentation.
 - Do not introduce subdirectories for tasks, roles, or principles documents — those remain flat in their `wi-*` directory.
+- Do not add a `prompts/` directory to a `wi-*` repository — a prompt belongs with the instance it names (see [Prompts](#prompts)).
 
 ## Tags
 
