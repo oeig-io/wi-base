@@ -134,6 +134,9 @@ skill_map=()
 # Each entry is `skill_file:skill_name`. The default run prints one summary
 # line at the end with the count; --name-audit prints each entry.
 NAME_MISMATCHES=()
+# Task sources with no frontmatter 'name' -- present in the tree but not
+# authored as skills, so reported separately from suffix mismatches.
+NOT_SKILL_READY=()
 
 # register_skill <source_type> <wi_dir> <source_path>
 # Validates the skill source, extracts the skill name, checks for duplicates,
@@ -158,7 +161,18 @@ register_skill() {
     local skill_name
     skill_name=$(sed -n '/^---$/,/^---$/{/^---$/d; /^name: /p}' "$skill_file" | sed 's/^name: //' | head -1)
 
+    # A task source without a frontmatter 'name' is simply not skill-ready:
+    # most task documents predate this convention and are ordinary work
+    # instructions, so skip them with a warning rather than failing a refresh
+    # nobody asked to be about them. A *tool* source missing its name stays a
+    # hard error -- every tool file is a skill by convention.
     if [[ -z "$skill_name" ]]; then
+        local src_suffix
+        src_suffix=$(basename "$source_path"); src_suffix="${src_suffix##*-}"; src_suffix="${src_suffix%.md}"
+        if [[ "$src_suffix" == "task" ]]; then
+            NOT_SKILL_READY+=("$skill_file")
+            return 0
+        fi
         echo "Error: $skill_file missing frontmatter 'name'" >&2
         exit 1
     fi
@@ -305,6 +319,21 @@ esac
 # frontmatter name lacks the type suffix its filename implies. With
 # --name-audit, list each source. The footer note states that any rename
 # suggestion is mechanical and may need human judgment.
+if [[ ${#NOT_SKILL_READY[@]} -gt 0 ]]; then
+    if [[ "$NAME_AUDIT" == true ]]; then
+        echo ""
+        echo "Not published (${#NOT_SKILL_READY[@]} task source(s) have no frontmatter 'name'):"
+        printf '  %s\n' "${NOT_SKILL_READY[@]}"
+        echo ""
+        echo "These are task documents, not skills. Add the frontmatter block to publish one"
+        echo "(see WORK_INSTRUCTIONS.md => 'Tool Frontmatter Standards'); leaving it off is a"
+        echo "valid choice for a task nobody needs a model to load."
+    else
+        echo ""
+        echo "Note: ${#NOT_SKILL_READY[@]} task source(s) are not published (no frontmatter 'name'). Run with --name-audit to list."
+    fi
+fi
+
 if [[ ${#NAME_MISMATCHES[@]} -gt 0 ]]; then
     if [[ "$NAME_AUDIT" == true ]]; then
         echo ""
