@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
-# refresh-skills.sh - Create symlinks from wi-*/tool files to .opencode/skills/ and .pi/skills/
+# refresh-skills.sh - Create symlinks from wi-*/<type> files to .opencode/skills/ and .pi/skills/
 # 
-# Skill Structure Support:
+# Skill Structure Support (both tool and task forms):
 #   1. Single file:   wi-*/name-tool.md              → symlink to SKILL.md
+#                     wi-*/name-task.md              → symlink to SKILL.md
 #   2. Directory:     wi-*/name-tool/ (with SKILL.md) → symlink to directory
+#                     wi-*/name-task/ (with SKILL.md) → symlink to directory
+#
+# The published skill name is the frontmatter `name:` field, not the filename
+# stem. When a source's frontmatter `name:` does not carry the type suffix its
+# filename implies (`-tool` for a tool source, `-task` for a task source), the
+# script prints a warning and continues with exit status 0 — the warning nudges
+# a future rename sweep without breaking anything today.
 #
 # Prerequisites:
-#   - File or directory name must match pattern: *-tool.md or *-tool/
+#   - File or directory name must match pattern: *-tool.md, *-tool/, *-task.md, or *-task/
 #   - SKILL.md must have frontmatter with a 'name' field (e.g., `name: name`)
 #   - Skill name must match pattern: lowercase letters, numbers, hyphens only
 #
@@ -53,6 +61,11 @@ while [[ $# -gt 0 ]]; do
             echo "  --opencode-only    Create symlinks only for opencode"
             echo "  --pi-only          Create symlinks only for pi"
             echo "  --both             Create symlinks for both (default)"
+            echo ""
+            echo "Publishes *-tool and *-task sources (single-file and directory forms)"
+            echo "from each wi-* directory as skills under .opencode/skills/ and .pi/skills/."
+            echo "Warns when a source's frontmatter name lacks the type suffix its filename"
+            echo "implies, but does not fail."
             exit 0
             ;;
         -*)
@@ -93,9 +106,13 @@ done
 # PHASE 2: Duplicate detection - Collect all skill names and sources
 #
 # A wi-* directory may contain multiple skills:
-#   - any number of `*-tool.md` files   (single-file form)
-#   - any number of `*-tool/` dirs      (directory form, must contain SKILL.md)
-# Each match becomes its own skill entry.
+#   - any number of `*-tool.md` files   (single-file tool form)
+#   - any number of `*-tool/` dirs      (directory tool form, must contain SKILL.md)
+#   - any number of `*-task.md` files   (single-file task form)
+#   - any number of `*-task/` dirs      (directory task form, must contain SKILL.md)
+# Each match becomes its own skill entry. The published name still comes from
+# the frontmatter `name:` field, so a tool and a task can share a basename
+# stem only if their frontmatter names also differ.
 #
 # skill_map entries are formatted as: skill_name:source_type:wi_dir:source_path
 skill_map=()
@@ -133,6 +150,24 @@ register_skill() {
         exit 1
     fi
 
+    # Warn (don't fail) when the frontmatter name lacks the type suffix the
+    # source basename implies. The format of the basename is fixed by the
+    # find pattern that selected this source (always `*-tool`/`*-task`), so
+    # the suffix is the segment after the last `-`, minus a trailing `.md`.
+    local expected_suffix
+    expected_suffix=$(basename "$source_path")
+    expected_suffix="${expected_suffix##*-}"
+    expected_suffix="${expected_suffix%.md}"
+    if [[ "$expected_suffix" != "tool" && "$expected_suffix" != "task" ]]; then
+        # Defensive: the find pattern constrains this, but guard so we never
+        # emit a misleading warning if the source selection ever changes.
+        echo "Warning: $skill_file has unrecognized source type '-$expected_suffix' (expected -tool or -task)" >&2
+    elif [[ "$skill_name" != *"-${expected_suffix}" ]]; then
+        local expected_name
+        expected_name=$(basename "$source_path" .md)
+        echo "Warning: $skill_file has name '$skill_name' but expected '-${expected_suffix}' suffix (e.g., '${expected_name}')" >&2
+    fi
+
     # Check for duplicate skill names across all wi-* dirs
     for entry in "${skill_map[@]}"; do
         local existing_skill="${entry%%:*}"
@@ -149,18 +184,26 @@ register_skill() {
     skill_map+=("$skill_name:$source_type:$wi_dir:$source_path")
 }
 
-for dir in "${TARGET_DIRS[@]}"; do
-    # Directory-form skills: every `*-tool/` directly inside this wi-* dir
-    while IFS= read -r tool_dir; do
-        [[ -z "$tool_dir" ]] && continue
-        register_skill "directory" "$dir" "$tool_dir"
-    done < <(find "$dir" -maxdepth 1 -mindepth 1 -type d -name '*-tool' | sort)
+# discover_skill_sources <wi_dir> <suffix>
+# Registers every `*-<suffix>` directory and every `*-<suffix>.md` file
+# directly inside `wi_dir` as a skill.
+discover_skill_sources() {
+    local dir="$1" suffix="$2"
 
-    # File-form skills: every `*-tool.md` directly inside this wi-* dir
-    while IFS= read -r tool_file; do
-        [[ -z "$tool_file" ]] && continue
-        register_skill "file" "$dir" "$tool_file"
-    done < <(find "$dir" -maxdepth 1 -mindepth 1 -type f -name '*-tool.md' | sort)
+    while IFS= read -r skill_dir; do
+        [[ -z "$skill_dir" ]] && continue
+        register_skill "directory" "$dir" "$skill_dir"
+    done < <(find "$dir" -maxdepth 1 -mindepth 1 -type d -name "*-${suffix}" | sort)
+
+    while IFS= read -r skill_file; do
+        [[ -z "$skill_file" ]] && continue
+        register_skill "file" "$dir" "$skill_file"
+    done < <(find "$dir" -maxdepth 1 -mindepth 1 -type f -name "*-${suffix}.md" | sort)
+}
+
+for dir in "${TARGET_DIRS[@]}"; do
+    discover_skill_sources "$dir" "tool"
+    discover_skill_sources "$dir" "task"
 done
 
 # PHASE 3: Processing - Create symlinks
