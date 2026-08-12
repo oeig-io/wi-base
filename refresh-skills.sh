@@ -10,8 +10,12 @@
 # The published skill name is the frontmatter `name:` field, not the filename
 # stem. When a source's frontmatter `name:` does not carry the type suffix its
 # filename implies (`-tool` for a tool source, `-task` for a task source), the
-# script prints a warning and continues with exit status 0 — the warning nudges
-# a future rename sweep without breaking anything today.
+# script collects the mismatch and prints a one-line summary at the end with
+# the count. Run with --name-audit to list the per-source detail. Exit status
+# stays 0 either way. The source basename is a mechanical fallback and may
+# drop the meaningful prefix when a published name has a reason to differ
+# from its filename (e.g. wi-typst/deck-tool → typst-deck), so renaming is
+# always a human judgement call.
 #
 # Prerequisites:
 #   - File or directory name must match pattern: *-tool.md, *-tool/, *-task.md, or *-task/
@@ -39,6 +43,7 @@ PI_SKILLS_DIR="$REPO_ROOT/.pi/skills"
 
 # Determine which harnesses to target
 TARGET_HARNESS="both"
+NAME_AUDIT=false
 POSITIONAL_ARGS=()
 
 while [[ $# -gt 0 ]]; do
@@ -55,17 +60,25 @@ while [[ $# -gt 0 ]]; do
             TARGET_HARNESS="both"
             shift
             ;;
+        --name-audit)
+            NAME_AUDIT=true
+            shift
+            ;;
         -h|--help)
             echo "Usage: $0 [options] [wi-directory...]"
             echo "Options:"
             echo "  --opencode-only    Create symlinks only for opencode"
             echo "  --pi-only          Create symlinks only for pi"
             echo "  --both             Create symlinks for both (default)"
+            echo "  --name-audit       List sources whose frontmatter name lacks the type suffix"
+            echo "                     its filename implies (default: print only a one-line count)"
             echo ""
             echo "Publishes *-tool and *-task sources (single-file and directory forms)"
             echo "from each wi-* directory as skills under .opencode/skills/ and .pi/skills/."
-            echo "Warns when a source's frontmatter name lacks the type suffix its filename"
-            echo "implies, but does not fail."
+            echo "When any source's frontmatter name lacks the type suffix, the default emits"
+            echo "one summary line at the end; --name-audit lists each source. Exit status"
+            echo "stays 0 either way. Renaming may need human judgment — the source basename"
+            echo "is a mechanical fallback and may drop the meaningful prefix."
             exit 0
             ;;
         -*)
@@ -117,6 +130,11 @@ done
 # skill_map entries are formatted as: skill_name:source_type:wi_dir:source_path
 skill_map=()
 
+# Sources whose frontmatter name lacks the type suffix its filename implies.
+# Each entry is `skill_file:skill_name`. The default run prints one summary
+# line at the end with the count; --name-audit prints each entry.
+NAME_MISMATCHES=()
+
 # register_skill <source_type> <wi_dir> <source_path>
 # Validates the skill source, extracts the skill name, checks for duplicates,
 # and appends an entry to skill_map.
@@ -150,22 +168,24 @@ register_skill() {
         exit 1
     fi
 
-    # Warn (don't fail) when the frontmatter name lacks the type suffix the
-    # source basename implies. The format of the basename is fixed by the
-    # find pattern that selected this source (always `*-tool`/`*-task`), so
-    # the suffix is the segment after the last `-`, minus a trailing `.md`.
+    # Collect (don't immediately warn) when the frontmatter name lacks the
+    # type suffix the source basename implies. The format of the basename is
+    # fixed by the find pattern that selected this source (always
+    # `*-tool`/`*-task`), so the suffix is the segment after the last `-`,
+    # minus a trailing `.md`. The default run prints one summary line at the
+    # end; --name-audit lists each entry. Renaming is always a human
+    # judgement call — the source basename is a mechanical fallback that may
+    # drop the meaningful prefix (e.g. wi-typst/deck-tool → typst-deck).
     local expected_suffix
     expected_suffix=$(basename "$source_path")
     expected_suffix="${expected_suffix##*-}"
     expected_suffix="${expected_suffix%.md}"
     if [[ "$expected_suffix" != "tool" && "$expected_suffix" != "task" ]]; then
         # Defensive: the find pattern constrains this, but guard so we never
-        # emit a misleading warning if the source selection ever changes.
-        echo "Warning: $skill_file has unrecognized source type '-$expected_suffix' (expected -tool or -task)" >&2
+        # silently drop a mismatch if the source selection ever changes.
+        NAME_MISMATCHES+=("$skill_file:?:-$expected_suffix")
     elif [[ "$skill_name" != *"-${expected_suffix}" ]]; then
-        local expected_name
-        expected_name=$(basename "$source_path" .md)
-        echo "Warning: $skill_file has name '$skill_name' but expected '-${expected_suffix}' suffix (e.g., '${expected_name}')" >&2
+        NAME_MISMATCHES+=("$skill_file:$skill_name")
     fi
 
     # Check for duplicate skill names across all wi-* dirs
@@ -280,3 +300,31 @@ case "$TARGET_HARNESS" in
         echo "Skills refreshed in .opencode/skills/ and .pi/skills/"
         ;;
 esac
+
+# Name audit: by default, emit a one-line summary when any source's
+# frontmatter name lacks the type suffix its filename implies. With
+# --name-audit, list each source. The footer note states that any rename
+# suggestion is mechanical and may need human judgment.
+if [[ ${#NAME_MISMATCHES[@]} -gt 0 ]]; then
+    if [[ "$NAME_AUDIT" == true ]]; then
+        echo ""
+        echo "Name audit (${#NAME_MISMATCHES[@]} source(s) lack the type suffix in their frontmatter name):"
+        for entry in "${NAME_MISMATCHES[@]}"; do
+            skill_file="${entry%%:*}"
+            current_name="${entry#*:}"
+            if [[ "$current_name" == "?" ]]; then
+                echo "  $skill_file (unrecognized source type suffix)"
+            else
+                echo "  $skill_file (name='$current_name')"
+            fi
+        done
+        echo ""
+        echo "Note: a rename to add the suffix is usually a one-line frontmatter change,"
+        echo "but the source basename is a mechanical fallback. When a published name"
+        echo "has a reason to differ from its filename (see wi-typst/deck-tool → typst-deck,"
+        echo "google-ads-tool.md → google-ads-api), audit by hand before renaming."
+    else
+        echo ""
+        echo "Note: ${#NAME_MISMATCHES[@]} source(s) lack the type suffix in their frontmatter name. Run with --name-audit to list. (Renaming may need human judgment — the source basename is a mechanical fallback.)"
+    fi
+fi
