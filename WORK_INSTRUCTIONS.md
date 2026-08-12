@@ -5,6 +5,7 @@
 - [Summary](#summary)
 - [Document Maintenance Guidelines](#document-maintenance-guidelines)
 - [CRITICAL: No Real User or Company Data](#critical-no-real-user-or-company-data)
+  - [Real Values](#real-values)
 - [DRY](#dry)
 - [Progressive Conformance](#progressive-conformance)
 - [Me, We, Enterprise](#me-we-enterprise)
@@ -77,7 +78,36 @@ The following are core principles of maintaining clear, concise anti-fragile and
 
 **Why this matters:** Public repositories expose work instructions to the world. Real data creates attack surface (valid domains for phishing, username patterns, system IDs) and violates privacy. Generic examples communicate patterns without risk.
 
-**When in doubt:** Use `example.com` for emails/domains, `ACME` for company names, and bracket placeholders like `[CLIENT_ID]` for numeric identifiers.
+**When in doubt:** Use `example.com` for emails/domains, `ACME` for company names, and bracket placeholders like `[CLIENT_ID]` for numeric identifiers. Keep the *shape* of the real thing when the shape teaches something — `ACMEsN` shows that a sub-account is derived from its parent in a way `[ACCOUNT_ID]` does not.
+
+### Real Values
+
+The purpose of this section is to say when a repository may hold real values, and how it declares them.
+
+This is important because some records exist *to be* real. A mapping of which account belongs to which person cannot be verified against `ACMEsN` — placeholders would document nothing. Left undeclared, though, real values spread from that one record into the examples around it.
+
+So the test is **purpose, not repository visibility**:
+
+| | Instructional | Register |
+|---|---|---|
+| Purpose | Show the shape of a command or argument | Be the record — the real mapping *is* the content |
+| Rule | Always a placeholder, in any repo | Real values required |
+| Why | Examples get copied, and a copied real identifier is how the wrong account gets touched | A placeholder destroys the function |
+
+Visibility decides only whether a register is *permitted*, never whether an example may be real.
+
+**Declaring a register.** A repository whose default is placeholders — every `wi-*` repo, and anything that could become public — may hold a register when every condition below holds:
+
+1. The repository is private.
+2. Its README declares the register under a `## Real Values` heading, naming what is real and **why it must be**.
+3. The real values are confined to that one named section of one document.
+4. The declaration carries a **relocation trigger**: what happens before the repo becomes public or the register moves.
+
+The fixed heading is what makes this auditable — `rg -l '^## Real Values' */README.md` enumerates every register in the workspace before a visibility change, which no prose convention can.
+
+The declaration lives in the README because it is maintenance metadata: it answers "may this repo hold real values, and where" for whoever audits or publishes the repo, and it must be findable without opening a skill. This is the one case where a skill may point at a README, and only for that governance — see [Skills reference skills, not READMEs](#document-maintenance-guidelines). The skill holding the register still states locally whatever an actor needs to act correctly, which is that its own examples use placeholders.
+
+**Instance and internal repos are different by design.** A `host-*` repo is private and holds the real names, paths, and operational detail of the one instance it serves — that is its purpose, so it needs no declaration. The same holds for internal company documentation. The declaration discipline exists for repos where placeholders are the norm and a register is the exception.
 
 ## DRY
 
