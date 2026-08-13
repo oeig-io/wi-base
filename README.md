@@ -1,6 +1,6 @@
 # wi-base
 
-The purpose of this repository is to provide shared infrastructure for all work instruction repositories at ANS.
+The purpose of this repository is to provide the shared standard and tooling every OEIG work instruction repository depends on: how we write, and how a skill reaches an actor.
 
 ## Contents
 
