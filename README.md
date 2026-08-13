@@ -7,11 +7,11 @@ The purpose of this repository is to provide shared infrastructure for all work 
 | File | Purpose |
 |------|---------|
 | `WORK_INSTRUCTIONS.md` | Documentation standards and conventions |
-| `refresh-skills.sh` | Maps tool files to opencode skills |
+| `refresh-skills.sh` | Publishes tool and task work instructions as skills |
 
 ## Quick Start
 
-Generate opencode skills from work instruction tool files:
+Publish the skills held by one work instruction repository:
 
 ```bash
 ./wi-base/refresh-skills.sh wi-idempiere-admin
@@ -19,17 +19,17 @@ Generate opencode skills from work instruction tool files:
 
 ## Skill Mapping
 
-The `refresh-skills.sh` script converts `*-tool.md` files with YAML frontmatter into opencode-discoverable skills at `.opencode/skills/{name}/SKILL.md`.
+The `refresh-skills.sh` script links every `*-tool` and `*-task` source carrying YAML frontmatter into `.opencode/skills/{name}/` and `.pi/skills/{name}/`, where `{name}` is the frontmatter `name`. Run `--name-audit` to list what published and what did not.
 
 Required frontmatter:
 ```yaml
 ---
-name: skill-name
+name: skill-name-tool
 description: What this skill does and when to reach for it
 ---
 ```
 
-See `WORK_INSTRUCTIONS.md` => "Skill Description" for how to craft a description that loads the skill at the right moment.
+See `WORK_INSTRUCTIONS.md` => "Skill Frontmatter Standards" for the full block and why a task's is optional, and => "Skill Description" for how to craft a description that loads the skill at the right moment.
 
 ## Related Documentation
 

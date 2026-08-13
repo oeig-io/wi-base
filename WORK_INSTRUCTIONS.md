@@ -27,6 +27,11 @@
   - [Tasks](#tasks)
   - [Tools](#tools)
   - [Example: Training-Enriched Role Documentation](#example-training-enriched-role-documentation)
+- [Skills](#skills)
+  - [Skill Structures](#skill-structures)
+  - [Where Skill Content Belongs](#where-skill-content-belongs)
+  - [Skill Description](#skill-description)
+  - [Skill Frontmatter Standards](#skill-frontmatter-standards)
 - [Prompts](#prompts)
 - [Why Markdown](#why-markdown)
 - [Markdown Document Structure](#markdown-document-structure)
@@ -112,6 +117,8 @@ The declaration lives in the README because it is maintenance metadata: it answe
 ## DRY
 
 Go to great effort to "Don't Repeat Yourself" (DRY). Be kind, clear and concise.
+
+One repetition is sanctioned. The workspace `AGENTS.md` restates the difference between a `-tool` and a `-task` skill, because an actor has to choose a skill before it can load one and that file is the only text present in every session. Keep it to what choosing requires; the authoring detail lives in [Skills](#skills).
 
 ## Progressive Conformance
 
@@ -271,7 +278,7 @@ The purpose of subdirectory READMEs is to prevent parent READMEs from becoming t
 
 This is important because it keeps navigation simple while preserving access to detailed information when needed.
 
-**Scope:** this guidance governs README trees — directories a human browses, where following a link costs nothing. It does not apply to a tool skill's artifact directories (`scripts/`, `templates/`, `examples/`), where `SKILL.md` remains the single entry point. See [Where Skill Content Belongs](#where-skill-content-belongs).
+**Scope:** this guidance governs README trees — directories a human browses, where following a link costs nothing. It does not apply to a skill's artifact directories (`scripts/`, `templates/`, `examples/`), where `SKILL.md` remains the single entry point. See [Where Skill Content Belongs](#where-skill-content-belongs).
 
 **When to create a subdirectory README:**
 - Parent README exceeds 200 lines
@@ -371,6 +378,8 @@ In this example:
 - Do not explain how to find or navigate the ERP
 - Simply describe the path and link to the tool work instructions
 
+A task becomes loadable by an actor when it carries skill frontmatter; without that block it stays an ordinary work instruction — see [Skills](#skills).
+
 **Include organization-specific information:**
 - Decision points where clarification is needed (your business rules)
 - Edge case handling specific to your organization
@@ -411,151 +420,7 @@ Be consistent with how you refer to tool objects:
 - Common error states and what they mean in your context
 - How to translate technical outputs to non-technical language
 
-#### Tool Skill Structures
-
-Tool skills (the documents deployed by `wi-base/refresh-skills.sh` into `.opencode/skills/` and `.pi/skills/`) support two structures. Pick the simplest one that fits.
-
-**1. Single-file skill (default)**
-
-Use when the tool documentation stands alone with no companion files.
-
-```
-wi-{scope}/
-└── {skill-name}-tool.md
-```
-
-**2. Directory skill (with artifacts)**
-
-Use when the skill ships helper scripts, sample configs, or other artifacts that travel with the documentation.
-
-```
-wi-{scope}/
-└── {skill-name}-tool/
-    ├── SKILL.md
-    ├── scripts/
-    │   └── helper.py
-    ├── references/
-    │   └── error-codes.md
-    └── examples/
-        └── sample.yaml
-```
-
-Key rules:
-- The directory name carries the `-tool` suffix (this is how `refresh-skills.sh` recognizes it as a skill).
-- The skill document inside is always named `SKILL.md`.
-- Supporting artifacts live in flat subdirectories one level deep (e.g., `scripts/`, `references/`, `examples/`). Avoid deeper nesting — see [Directory Structure](#directory-structure).
-- `scripts/` holds runnable artifacts; `references/` holds documentation an actor reads on demand. See [Where Skill Content Belongs](#where-skill-content-belongs).
-
-**Choosing between the two:**
-
-| Choose single-file when... | Choose directory when... |
-|----------------------------|--------------------------|
-| Pure documentation with no companion files | The skill includes runnable scripts referenced by the doc |
-| All examples fit inline in code blocks | The skill ships sample data or configuration files |
-| No artifacts to version alongside the doc | Grouping artifacts with the doc adds clarity |
-
-Both forms use the same frontmatter (see [Tool Frontmatter Standards](#tool-frontmatter-standards) below).
-
-#### Where Skill Content Belongs
-
-The purpose of this section is to decide what belongs in `SKILL.md` versus a companion file.
-
-This is important because skills are *loaded*, not browsed. Only a skill's `description` stays in context; an actor must choose to read `SKILL.md`, then choose again to read anything deeper. Every hop is a decision that can be skipped — and an actor who finds `SKILL.md` apparently complete will invent a flag rather than go looking for the real one. A README is read by a human who follows links at no cost, so the parent/child split that suits README trees is the wrong instinct here.
-
-**`SKILL.md` must stand alone for the primary use cases.** An actor that reads only `SKILL.md` should complete the common paths correctly, including how to invoke any bundled script and the flags those paths require. Scripts live in `scripts/` for maintainability — that is a code-organization choice, not a documentation boundary. Documenting how to run them is not duplication.
-
-**Split by how often content is needed, not by where the files live.**
-
-| Keep in `SKILL.md` | Move to `references/` |
-|--------------------|-----------------------|
-| Primary use cases and their commands | Exhaustive flag or option matrices |
-| Flags the common paths require | Troubleshooting and rare error states |
-| Invariants and rules an actor must respect | Deep background or protocol detail |
-| Where artifacts live and how to run them | Large samples and fixtures |
-
-**Name the trigger, not just the file.** When you do split, state *when* to read further — "read `references/errors.md` when a call returns 4xx" — rather than leaving a bare pointer. A pointer without a condition is routinely ignored.
-
-**Size is the signal to split.** Under roughly 500 lines, prefer one self-sufficient `SKILL.md`. Past that, move the least-used material into `references/` and keep the entry point tight.
-
-> ⚠️ **Warning** - Do not put a README inside a skill's `scripts/` that restates how to use the scripts. That content belongs in `SKILL.md`, and the script's own `--help` header serves anyone at a terminal. A third copy drifts out of date. The same holds for any artifact directory (`templates/`, `examples/`, `references/`): a file-by-file inventory there duplicates what `ls` and `SKILL.md` already give the reader.
-
-#### Skill Description
-
-The purpose of this section is to write a skill `description` that gets the skill loaded at the right moment.
-
-This is important because the description is the only part of a skill always in context (see [Where Skill Content Belongs](#where-skill-content-belongs)). It is not a title — it is the trigger an actor matches against a situation. A description that states only *what* a tool does is read and passed over by the actor who does not recognize their problem as the one it solves.
-
-**Name the situation, then the mechanism.**
-
-| Weak (what only) | Strong (situation first) |
-|------------------|--------------------------|
-| "Run a pi sub-agent in a detached tmux session under a persisted session id." | "Hand a task to a pi sub-agent running in a detached tmux session — use when work is long-running, output-heavy, or splits into independent pieces worth running in parallel." |
-
-Carry three things, in this order:
-
-- **The trigger** — "use when ...", stated as the need or symptom, not the feature.
-- **The actor's own words** — the phrasing someone would actually type, including synonyms ("audit" and "review" mean the same request).
-- **The boundary** — when sibling skills look alike, say which wins ("for anything you watch yourself, use pi-headless-tui").
-
-Keep it to one to three sentences: it costs context on every request. This is [Documentation Style](#documentation-style) compressed — point, then why, and no details.
-
-#### Tool Frontmatter Standards
-
-Tool skills require YAML frontmatter for AI skill indexing. Add frontmatter at the top of every `*-tool.md` file or `*-tool/SKILL.md` file.
-
-**Frontmatter Structure:**
-
-```yaml
----
-name: {kebab-case-identifier}
-description: {one-line-purpose-statement}
-compatibility: opencode
-metadata:
-  type: tool
-  original_file: {filename}.md
-  category: {functional-category}
-  scope: {scope-identifier}
----
-```
-
-**Field Definitions:**
-
-| Field | Description | Example |
-|-------|-------------|---------|
-| `name` | Kebab-case identifier matching filename minus `-tool.md` | `idempiere-rest-api`, `metabase-api` |
-| `description` | Situation-first summary: what the tool does *and* when to reach for it — see [Skill Description](#skill-description) | "REST API patterns for authentication..." |
-| `compatibility` | Always `opencode` | `opencode` |
-| `metadata.type` | Always `tool` | `tool` |
-| `metadata.original_file` | Path of the source document inside the `wi-*` directory. For single-file skills this is the filename; for directory skills this is `{skill-name}-tool/SKILL.md` | `idempiere-rest-api-tool.md` or `nws-tx-alerts-api-tool/SKILL.md` |
-| `metadata.category` | Functional category (e.g., integration, debugging, data, backup) | `integration` |
-| `metadata.scope` | Maps to wi-* directory name | `idempiere`, `metabase`, `linux`, `incus` |
-
-**Scope Mapping:**
-
-| Directory | Scope Value |
-|-----------|-------------|
-| `wi-idempiere-admin/*` | `idempiere` |
-| `wi-idempiere-oeig/*` | `idempiere` |
-| `wi-metabase/*` | `metabase` |
-| `wi-incus/*` | `incus` |
-| `wi-linux/*` | `linux` |
-
-**Example:**
-
-```yaml
----
-name: idempiere-rest-api
-description: REST API patterns for authentication, CRUD operations, nested record creation, process execution, and query filtering in iDempiere
-compatibility: opencode
-metadata:
-  type: tool
-  original_file: idempiere-rest-api-tool.md
-  category: integration
-  scope: idempiere
----
-```
-
-> **📝 Note** - Roles and tasks may have frontmatter in the future for expanded skill support.
+Every tool document is published as a skill — see [Skills](#skills) for its structure, its frontmatter, and the description that gets it loaded.
 
 ### Example: Training-Enriched Role Documentation
 
@@ -583,6 +448,170 @@ The purpose of this role is to process accounts payable invoices from receipt th
 ```
 
 This example shows organization-specific content (YOUR approval thresholds, YOUR terminology, YOUR escalation rules) rather than general concepts.
+
+## Skills
+
+The purpose of this section is to publish a tool or task work instruction as a skill, so an actor can load it at the moment it is needed.
+
+This is important because an actor only ever sees two fields of a skill until it decides to open one: the `name` and the `description`. Everything else — structure, artifacts, the document itself — is available only after that decision. So the type belongs in the name, the trigger belongs in the description, and `SKILL.md` has to reward the actor who opens it.
+
+Two of the four work instruction types publish, and what belongs in each is settled by [Tasks](#tasks) and [Tools](#tools). A **tool** is a skill by convention: every tool document carries frontmatter. A **task** is a skill only when you say so, which keeps a task that no actor needs to load an ordinary work instruction — see [Skill Frontmatter Standards](#skill-frontmatter-standards). Principles and roles do not publish.
+
+`wi-base/refresh-skills.sh` does the publishing: it discovers both structures below in every `wi-*` directory and links them into `.opencode/skills/` and `.pi/skills/`.
+
+### Skill Structures
+
+The purpose of this section is to choose the shape a skill's source takes. Skills support two structures — pick the simplest one that fits.
+
+**1. Single-file skill (default)**
+
+Use when the documentation stands alone with no companion files.
+
+```
+wi-{scope}/
+└── {skill-name}-tool.md          # or {skill-name}-task.md
+```
+
+**2. Directory skill (with artifacts)**
+
+Use when the skill ships helper scripts, sample configs, or other artifacts that travel with the documentation.
+
+```
+wi-{scope}/
+└── {skill-name}-tool/            # or {skill-name}-task/
+    ├── SKILL.md
+    ├── scripts/
+    │   └── helper.py
+    ├── references/
+    │   └── error-codes.md
+    └── examples/
+        └── sample.yaml
+```
+
+Key rules:
+- The directory name carries the type suffix (`-tool` or `-task`), which is what marks it as a skill source.
+- The skill document inside is always named `SKILL.md`.
+- Supporting artifacts live in flat subdirectories one level deep (e.g., `scripts/`, `references/`, `examples/`). Avoid deeper nesting — see [Directory Structure](#directory-structure).
+- `scripts/` holds runnable artifacts; `references/` holds documentation an actor reads on demand. See [Where Skill Content Belongs](#where-skill-content-belongs).
+
+**Choosing between the two:**
+
+| Choose single-file when... | Choose directory when... |
+|----------------------------|--------------------------|
+| Pure documentation with no companion files | The skill includes runnable scripts referenced by the doc |
+| All examples fit inline in code blocks | The skill ships sample data or configuration files |
+| No artifacts to version alongside the doc | Grouping artifacts with the doc adds clarity |
+
+Both forms use the same frontmatter, whichever type they carry (see [Skill Frontmatter Standards](#skill-frontmatter-standards) below).
+
+### Where Skill Content Belongs
+
+The purpose of this section is to decide what belongs in `SKILL.md` versus a companion file.
+
+This is important because skills are *loaded*, not browsed. Only a skill's `name` and `description` stay in context; an actor must choose to read `SKILL.md`, then choose again to read anything deeper. Every hop is a decision that can be skipped — and an actor who finds `SKILL.md` apparently complete will invent a flag rather than go looking for the real one. A README is read by a human who follows links at no cost, so the parent/child split that suits README trees is the wrong instinct here.
+
+**`SKILL.md` must stand alone for the primary use cases.** An actor that reads only `SKILL.md` should complete the common paths correctly, including how to invoke any bundled script and the flags those paths require. Scripts live in `scripts/` for maintainability — that is a code-organization choice, not a documentation boundary. Documenting how to run them is not duplication.
+
+**Split by how often content is needed, not by where the files live.**
+
+| Keep in `SKILL.md` | Move to `references/` |
+|--------------------|-----------------------|
+| Primary use cases and their commands | Exhaustive flag or option matrices |
+| Flags the common paths require | Troubleshooting and rare error states |
+| Invariants and rules an actor must respect | Deep background or protocol detail |
+| Where artifacts live and how to run them | Large samples and fixtures |
+
+**Name the trigger, not just the file.** When you do split, state *when* to read further — "read `references/errors.md` when a call returns 4xx" — rather than leaving a bare pointer. A pointer without a condition is routinely ignored.
+
+**Size is the signal to split.** Under roughly 500 lines, prefer one self-sufficient `SKILL.md`. Past that, move the least-used material into `references/` and keep the entry point tight.
+
+> ⚠️ **Warning** - Do not put a README inside a skill's `scripts/` that restates how to use the scripts. That content belongs in `SKILL.md`, and the script's own `--help` header serves anyone at a terminal. A third copy drifts out of date. The same holds for any artifact directory (`templates/`, `examples/`, `references/`): a file-by-file inventory there duplicates what `ls` and `SKILL.md` already give the reader.
+
+### Skill Description
+
+The purpose of this section is to write a skill `description` that gets the skill loaded at the right moment.
+
+This is important because the `name` and `description` are the only parts of a skill always in context (see [Where Skill Content Belongs](#where-skill-content-belongs)). The name says which resource and which type; the description is not a title — it is the trigger an actor matches against a situation. A description that states only *what* a skill does is read and passed over by the actor who does not recognize their problem as the one it solves.
+
+**Name the situation, then the mechanism.**
+
+| Weak (what only) | Strong (situation first) |
+|------------------|--------------------------|
+| "Run a pi sub-agent in a detached tmux session under a persisted session id." | "Hand a task to a pi sub-agent running in a detached tmux session — use when work is long-running, output-heavy, or splits into independent pieces worth running in parallel." |
+
+Carry three things, in this order:
+
+- **The trigger** — "use when ...", stated as the need or symptom, not the feature.
+- **The actor's own words** — the phrasing someone would actually type, including synonyms ("audit" and "review" mean the same request).
+- **The boundary** — when sibling skills look alike, say which wins ("for anything you watch yourself, use pi-headless-tui").
+
+Keep it to one to three sentences: it costs context on every request. This is [Documentation Style](#documentation-style) compressed — point, then why, and no details.
+
+### Skill Frontmatter Standards
+
+The purpose of this section is to write the frontmatter that turns a document into a skill.
+
+This is important because the block is the whole contract. It decides whether the document publishes at all, under what name an actor knows it, and against which situations that actor matches it.
+
+**Publishing is mandatory for tools and opt-in for tasks.** Add frontmatter to every tool source — a tool document is a skill by convention, so one missing `name:` fails the refresh. Add it to a task source only when an actor should be able to load that task; omit the block and the task stays an ordinary work instruction, which is how a task nobody needs to load keeps out of the index.
+
+**Frontmatter Structure:**
+
+```yaml
+---
+name: {kebab-case-identifier}-{tool|task}
+description: {situation-first-trigger}
+compatibility: opencode
+metadata:
+  type: {tool|task}
+  original_file: {source-path-within-the-wi-directory}
+  category: {functional-category}
+  scope: {scope-identifier}
+---
+```
+
+**Field Definitions:**
+
+| Field | Description | Example |
+|-------|-------------|---------|
+| `name` | The published identity, kebab-case, carrying the type suffix — see [Naming a Skill](#naming-a-skill) | `idempiere-rest-api-tool`, `backup-audit-task` |
+| `description` | Situation-first trigger: what the skill does *and* when to reach for it — see [Skill Description](#skill-description) | "REST API patterns for authentication..." |
+| `compatibility` | Always `opencode` | `opencode` |
+| `metadata.type` | `tool` or `task`, matching the suffix | `tool` |
+| `metadata.original_file` | Path of the source document within its `wi-*` directory: the filename for a single-file skill, `{directory}/SKILL.md` for a directory skill | `idempiere-rest-api-tool.md` or `nws-tx-alerts-api-tool/SKILL.md` |
+| `metadata.category` | Functional category (e.g., integration, debugging, data, backup) | `integration` |
+| `metadata.scope` | The owning `wi-*` directory name without its `wi-` prefix. Sibling repos serving one system share a scope — `wi-idempiere-admin` and `wi-idempiere-oeig` are both `idempiere` | `idempiere`, `incus` |
+
+**Example:**
+
+```yaml
+---
+name: idempiere-rest-api-tool
+description: REST API patterns for authentication, CRUD operations, nested record creation, process execution, and query filtering in iDempiere
+compatibility: opencode
+metadata:
+  type: tool
+  original_file: idempiere-rest-api-tool.md
+  category: integration
+  scope: idempiere
+---
+```
+
+A task uses the same block, with `-task` in the name and `type: task`.
+
+> ⚠️ **Warning** - `name` is the only field the publisher enforces: it must be kebab-case and unique across the workspace, and a duplicate stops the refresh. The rest are conventions that let a human audit the index by type, category, and scope — a skill missing them still publishes, so only review catches the gap. Write them anyway.
+
+#### Naming a Skill
+
+The purpose of this section is to choose the `name` an actor will see.
+
+This is important because the name is the published identity: it becomes the skill's directory, and it is the only thing besides the description that reaches an actor. The filename never does.
+
+- **Carry the type suffix** — `-tool` or `-task`, matching the source. An actor choosing between skills can then see whether it is loading a single resource or a procedure that coordinates several.
+- **Keep the name meaningful alone.** Usually it is the source name without `.md`. Where a source leans on its directory for meaning, the name must not: `wi-typst/deck-tool/` publishes as `typst-deck-tool`, because `deck` says nothing on its own.
+- **Follow [Document Naming Convention](#document-naming-convention)** — dominant word first, type last, lowercase and hyphenated.
+
+Renaming a skill moves its published directory, so every path built from the old name breaks. Repoint those paths in the same change, and search the scripts too — a stale path in prose reads wrong, while a stale path in code fails at runtime.
 
 ## Prompts
 
@@ -688,8 +717,9 @@ Here are guidelines for naming work instruction files:
   - Example: 'invoice-ap-email-to-document-process-task.md'
   - This convention ensures like documents appear next to each other in an alphabetical list.
 - use all lower case and '-' instead of spaces. This practice ensures quick and easy processing on all platforms.
-- Tool skills that need supporting artifacts use a directory with the same `-tool` suffix (no `.md`) containing a `SKILL.md` file. See [Tool Skill Structures](#tool-skill-structures).
+- A skill that needs supporting artifacts uses a directory carrying the same type suffix (no `.md`) containing a `SKILL.md` file. See [Skill Structures](#skill-structures).
   - Example: `nws-tx-alerts-api-tool/` containing `SKILL.md` and a `scripts/` subdirectory.
+- The file name is a convention for the humans who maintain the repo. What an actor sees is the frontmatter `name` — see [Naming a Skill](#naming-a-skill).
 
 ## Directory Structure
 
@@ -701,13 +731,13 @@ Here are guidelines for naming work instruction files:
 - Use tags in your markdown to assign multiple organization strategies to a single file.
 - Tags are easy to identify and reason about.
 
-**Exception: tool skills that ship artifacts.** Some tool skills include supporting files (helper scripts, configuration samples, data fixtures) that travel with the skill. In that case, package the skill as a directory using the `-tool` suffix — see [Tool Skill Structures](#tool-skill-structures) for the layout.
+**Exception: skills that ship artifacts.** Some skills include supporting files (helper scripts, configuration samples, data fixtures) that travel with the skill. In that case, package the skill as a directory using its type suffix — see [Skill Structures](#skill-structures) for the layout.
 
-**Avoid nested labyrinths.** When a tool skill is packaged as a directory:
+**Avoid nested labyrinths.** When a skill is packaged as a directory:
 
 - Keep subdirectories one level deep (e.g., `scripts/`, `examples/`). The skill should still feel flat.
 - If you find yourself nesting further, reconsider whether the content belongs as a separate skill, in another repository, or as inline documentation.
-- Do not introduce subdirectories for tasks, roles, or principles documents — those remain flat in their `wi-*` directory.
+- Roles and principles documents remain flat in their `wi-*` directory; only a published skill earns a directory, and only to hold artifacts.
 - Do not add a `prompts/` directory to a `wi-*` repository — a prompt belongs with the instance it names (see [Prompts](#prompts)).
 
 ## Tags

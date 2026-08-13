@@ -326,7 +326,7 @@ if [[ ${#NOT_SKILL_READY[@]} -gt 0 ]]; then
         printf '  %s\n' "${NOT_SKILL_READY[@]}"
         echo ""
         echo "These are task documents, not skills. Add the frontmatter block to publish one"
-        echo "(see WORK_INSTRUCTIONS.md => 'Tool Frontmatter Standards'); leaving it off is a"
+        echo "(see WORK_INSTRUCTIONS.md => 'Skill Frontmatter Standards'); leaving it off is a"
         echo "valid choice for a task nobody needs a model to load."
     else
         echo ""
