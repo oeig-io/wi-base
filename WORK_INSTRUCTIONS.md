@@ -118,7 +118,7 @@ The declaration lives in the README because it is maintenance metadata: it answe
 
 Go to great effort to "Don't Repeat Yourself" (DRY). Be kind, clear and concise.
 
-One repetition is sanctioned. The workspace `AGENTS.md` restates the difference between a `-tool` and a `-task` skill, because an actor has to choose a skill before it can load one and that file is the only text present in every session. Keep it to what choosing requires; the authoring detail lives in [Skills](#skills).
+Two repetitions are sanctioned, both in the workspace `AGENTS.md` because it is the only text present in every session. It restates the difference between a `-tool` and a `-task` skill, because an actor has to choose a skill before it can load one; and it carries the inspection commands of a safety guardrail that must work before any skill is loaded, because a guardrail behind a hop gets skipped. Keep each to what that moment requires; the detail lives in the owning skill — for skill types, [Skills](#skills).
 
 ## Progressive Conformance
 
