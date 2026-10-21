@@ -484,6 +484,8 @@ wi-{scope}/
     │   └── helper.py
     ├── references/
     │   └── error-codes.md
+    ├── env-var/
+    │   └── {subject}-load-env.sh
     └── examples/
         └── sample.yaml
 ```
@@ -493,6 +495,7 @@ Key rules:
 - The skill document inside is always named `SKILL.md`.
 - Supporting artifacts live in flat subdirectories one level deep (e.g., `scripts/`, `references/`, `examples/`). Avoid deeper nesting — see [Directory Structure](#directory-structure).
 - `scripts/` holds runnable artifacts; `references/` holds documentation an actor reads on demand. See [Where Skill Content Belongs](#where-skill-content-belongs).
+- `env-var/` holds the skill's credential loaders — sourced, never run, carrying vault paths and never secret values. See the `load-env-file-tool` skill for when a skill ships one and how to write it. Not `env/`: Python `.gitignore` templates ignore that name at any depth, so git would silently skip the loaders.
 
 **Choosing between the two:**
 
