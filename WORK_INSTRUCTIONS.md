@@ -378,6 +378,13 @@ In this example:
 - Do not explain how to find or navigate the ERP
 - Simply describe the path and link to the tool work instructions
 
+**When to write a task.** Write a task when the work fits one of these two situations:
+
+- **A sequence across tools.** Reaching the outcome takes several tools used in order. This is a checklist or workflow: each step passes its result to the next, and the task ends with completion criteria. *Example: auditing a backup. Confirm the job ran, confirm the copy arrived off-host intact, then confirm enough history is kept to restore from.*
+- **A choice among tools.** Several tools solve the same problem, and the right one depends on the situation. The task lists the options, the criteria that separate them (speed, cost, recovery point, portability, risk), and which one to pick in which case. *Example: backing up a container. A point-in-time snapshot, a copy of its disk, and a full export each restore differently. The task says which fits a quick rollback and which fits recovery on another host.*
+
+In both cases, the task holds the sequence or the judgment, and each tool's own mechanics stay in that tool's document. Many tasks do both: they choose an option, then walk through it. If there's only one tool and one obvious path, write a tool, not a task.
+
 A task becomes loadable by an actor when it carries skill frontmatter; without that block it stays an ordinary work instruction — see [Skills](#skills).
 
 **Include organization-specific information:**
