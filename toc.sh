@@ -72,11 +72,14 @@ generate_toc() {
         fi
         shopt -u nocasematch
 
-        # Generate anchor: lowercase, spaces to hyphens, remove special chars.
-        # Strip inline markdown so `code` and **bold** in a heading do not leave
-        # stray characters in the link.
-        clean="${text//[\`*_]/}"
-        anchor=$(echo "$clean" | tr '[:upper:]' '[:lower:]' | tr ' ' '-' | sed 's/[^a-z0-9-]//g')
+        # Generate the anchor the way GitHub does: lowercase, spaces to
+        # hyphens, and drop everything except letters, digits, hyphens and
+        # underscores. Strip the inline markdown `code` and **bold** so they do
+        # not leave stray characters in the link. Underscores stay: they are
+        # part of identifiers such as `web_search` or AD_Package_Exp, and
+        # GitHub keeps them in the anchor.
+        clean="${text//[\`*]/}"
+        anchor=$(echo "$clean" | tr '[:upper:]' '[:lower:]' | tr ' ' '-' | sed 's/[^a-z0-9_-]//g')
 
         # Duplicate headings get -1, -2 ... exactly as GitHub numbers them
         if [[ -n "${seen_anchor[$anchor]:-}" ]]; then
