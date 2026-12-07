@@ -15,6 +15,7 @@
   - [What to Exclude](#what-to-exclude)
   - [Decision Framework](#decision-framework)
   - [Media Selection](#media-selection)
+- [Scratch Files](#scratch-files)
 - [README](#readme)
   - [Purpose](#purpose)
   - [Discovery Over Inventory](#discovery-over-inventory)
@@ -207,6 +208,20 @@ Choose media based on long-term maintenance cost:
 - Use for: One-time events/scenarios like initial launch demonstrations
 - Drawbacks: Highest maintenance cost, most difficult to search or version
 - Update frequency: Often impractical to maintain
+
+## Scratch Files
+
+The purpose of this section is to say where a command in a work instruction may write a scratch file.
+
+This is important because a machine that several people share gives them one filesystem, where a fixed `/tmp/<name>` path is world-readable and two runs collide on it.
+
+**Never point a command that writes a scratch file at a fixed, bare `/tmp/...` path.** Give it a private per-user directory — `$TMPDIR` where the host provides one, `mktemp -d` where it does not:
+
+```bash
+scratch=$(mktemp -d)
+```
+
+A shared server we run must give each of its users a private scratch directory — see `container-management/host-contract.md` → "Shared Users".
 
 ## README
 
