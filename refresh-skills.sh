@@ -33,6 +33,9 @@
 #   ./wi-base/refresh-skills.sh wi-idempiere-admin       # Single directory, both harnesses
 #   ./wi-base/refresh-skills.sh --opencode-only wi-idempiere-admin  # Opencode only
 # 
+# A skill name claimed by two sources stops the run before anything is
+# touched; every duplicate is listed, with the likely cause and the fix.
+#
 # Exit codes: 0 = success, non-zero = error
 
 set -euo pipefail
@@ -137,6 +140,9 @@ NAME_MISMATCHES=()
 # Task sources with no frontmatter 'name' -- present in the tree but not
 # authored as skills, so reported separately from suffix mismatches.
 NOT_SKILL_READY=()
+# Skill names claimed by two sources, as `name|first_source|second_source`.
+# Collected rather than fatal on the first hit, so one run names them all.
+DUPLICATES=()
 
 # register_skill <source_type> <wi_dir> <source_path>
 # Validates the skill source, extracts the skill name, checks for duplicates,
@@ -206,12 +212,11 @@ register_skill() {
     for entry in "${skill_map[@]}"; do
         local existing_skill="${entry%%:*}"
         if [[ "$existing_skill" == "$skill_name" ]]; then
-            local rest="${entry#*:}"
-            rest="${rest#*:}"  # strip source_type
-            local existing_dir="${rest%%:*}"
-            echo "Error: Duplicate skill name '$skill_name' found in" >&2
-            echo "  $existing_dir and $wi_dir" >&2
-            exit 1
+            local existing_path="${entry#*:}"
+            existing_path="${existing_path#*:}"  # strip source_type
+            existing_path="${existing_path#*:}"  # strip wi_dir
+            DUPLICATES+=("$skill_name|$existing_path|$source_path")
+            return 0
         fi
     done
 
@@ -239,6 +244,43 @@ for dir in "${TARGET_DIRS[@]}"; do
     discover_skill_sources "$dir" "tool"
     discover_skill_sources "$dir" "task"
 done
+
+# The top-level directory (repo) a source path lives in, relative to the root.
+source_repo() {
+    local rel="${1#"$REPO_ROOT"/}"
+    echo "${rel%%/*}"
+}
+
+# True when two repos share their first commit: one is a copy of the other,
+# which is what a stale clone of a renamed repo looks like on disk.
+same_history() {
+    local a b
+    a=$(git -C "$REPO_ROOT/$1" rev-list --max-parents=0 HEAD 2>/dev/null | sort | head -1) || true
+    b=$(git -C "$REPO_ROOT/$2" rev-list --max-parents=0 HEAD 2>/dev/null | sort | head -1) || true
+    [[ -n "$a" && "$a" == "$b" ]]
+}
+
+# Duplicates stop the run here, before Phase 3 touches anything, so the
+# published skills stay exactly as the last successful refresh left them.
+if [[ ${#DUPLICATES[@]} -gt 0 ]]; then
+    for entry in "${DUPLICATES[@]}"; do
+        IFS='|' read -r name first second <<<"$entry"
+        repo_a=$(source_repo "$first")
+        repo_b=$(source_repo "$second")
+        echo "Error: duplicate skill name '$name' in $repo_a and $repo_b" >&2
+        echo "  ${first#"$REPO_ROOT"/}" >&2
+        echo "  ${second#"$REPO_ROOT"/}" >&2
+        if [[ "$repo_a" != "$repo_b" ]] && same_history "$repo_a" "$repo_b"; then
+            echo "  $repo_a and $repo_b share history: one is a stale copy of a renamed repo." >&2
+            echo "  Fix: ./repo-utils/git-clone-and-pull-all.sh moves or sets aside the stale copy." >&2
+        else
+            echo "  Fix: rename one skill (WORK_INSTRUCTIONS.md => 'Naming a Skill')." >&2
+        fi
+    done
+    echo "" >&2
+    echo "=== Skills NOT refreshed: ${#DUPLICATES[@]} duplicate name(s); the published skills are unchanged ===" >&2
+    exit 1
+fi
 
 # PHASE 3: Processing - Create symlinks
 #
@@ -304,16 +346,11 @@ done
 
 echo ""
 case "$TARGET_HARNESS" in
-    opencode)
-        echo "Skills refreshed in .opencode/skills/"
-        ;;
-    pi)
-        echo "Skills refreshed in .pi/skills/"
-        ;;
-    both)
-        echo "Skills refreshed in .opencode/skills/ and .pi/skills/"
-        ;;
+    opencode) published_in=".opencode/skills/" ;;
+    pi)       published_in=".pi/skills/" ;;
+    both)     published_in=".opencode/skills/ and .pi/skills/" ;;
 esac
+echo "=== Skills refreshed: ${#skill_map[@]} published in $published_in ==="
 
 # Name audit: by default, emit a one-line summary when any source's
 # frontmatter name lacks the type suffix its filename implies. With
