@@ -298,7 +298,7 @@ A repository's root README does a little more so anyone (human or AI) can tell a
 
 **These directories need no README:**
 
-- **A directory skill** — its `SKILL.md` is the README. Never add a `README.md` beside it.
+- **A directory skill** — its `SKILL.md` is the README for anyone using the skill. A `README.md` beside it is optional and serves only its maintainers: how to test and change the skill, and decisions worth not relitigating — never usage, which belongs in `SKILL.md`, and never a layout inventory.
 - **A skill's artifact directories** (`scripts/`, `references/`, `examples/`, …) — `SKILL.md` explains them; see [Where Skill Content Belongs](#where-skill-content-belongs).
 - **A directory whose layout a tool or language fixes** — `.git/`, `.github/`, Java package paths, a site generator's content directories (where a `README.md` may publish as a page).
 - **Build output and vendored third-party code.**
