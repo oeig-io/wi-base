@@ -19,7 +19,18 @@ Publish the skills held by one work instruction repository:
 
 ## Skill Mapping
 
-The `refresh-skills.sh` script links every `*-tool` and `*-task` source carrying YAML frontmatter into `.opencode/skills/{name}/` and `.pi/skills/{name}/`, where `{name}` is the frontmatter `name`. Run `--name-audit` to list what published and what did not.
+The `refresh-skills.sh` script links every `*-tool` and `*-task` source carrying YAML frontmatter into `.agents/skills/oeig/{name}/`, where `{name}` is the frontmatter `name`. Run `--name-audit` to list what published and what did not.
+
+`.agents/skills/` is the cross-agent location of the [Agent Skills](https://agentskills.io) convention, which pi and opencode read without configuration. The script owns the `oeig/` subdirectory: a full refresh deletes and rebuilds it, and never touches its siblings, such as skills installed with `npx skills add`.
+
+Claude Code and Hermes do not read this location, so link it by hand if you use one of them. For Claude Code, which reads `.claude/skills/<name>/` one level deep, link each skill from the workspace root:
+
+```bash
+mkdir -p .claude/skills
+for s in .agents/skills/oeig/*; do ln -sfn "../../$s" ".claude/skills/$(basename "$s")"; done
+```
+
+Re-run it after a refresh adds a skill. Hermes reads `.agents/skills/` only at a git repository root, so point its `skills.external_dirs` setting at `.agents/skills/oeig` instead.
 
 Required frontmatter:
 ```yaml

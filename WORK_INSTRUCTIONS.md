@@ -470,7 +470,7 @@ This is important because an actor only ever sees two fields of a skill until it
 
 Two of the four work instruction types publish, and what belongs in each is settled by [Tasks](#tasks) and [Tools](#tools). A **tool** is a skill by convention: every tool document carries frontmatter. A **task** is a skill only when you say so, which keeps a task that no actor needs to load an ordinary work instruction — see [Skill Frontmatter Standards](#skill-frontmatter-standards). Principles and roles do not publish.
 
-`wi-base/refresh-skills.sh` does the publishing: it discovers both structures below in every `wi-*` directory and links them into `.opencode/skills/` and `.pi/skills/`.
+`wi-base/refresh-skills.sh` does the publishing: it discovers both structures below in every `wi-*` directory and links them into `.agents/skills/oeig/`, the cross-agent location that pi and opencode read. See `wi-base/README.md` => "Skill Mapping" for linking other harnesses.
 
 ### Skill Structures
 

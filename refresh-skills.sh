@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
-# refresh-skills.sh - Create symlinks from wi-*/<type> files to .opencode/skills/ and .pi/skills/
-# 
+# refresh-skills.sh - Publish wi-*/<type> sources as skills in .agents/skills/oeig/
+#
+# .agents/skills/ is the cross-agent location of the Agent Skills convention
+# (agentskills.io): pi, opencode, and most other harnesses read it, and skills
+# in a subdirectory such as oeig/ are discovered. The oeig/ subdirectory is
+# owned by this script, so a full refresh deletes and rebuilds it; its siblings
+# (e.g. skills installed by `npx skills add`) are never touched. Harnesses that
+# do not read .agents/skills/ (Claude Code, Hermes) are linked by hand — see
+# wi-base/README.md.
+#
 # Skill Structure Support (both tool and task forms):
 #   1. Single file:   wi-*/name-tool.md              → symlink to SKILL.md
 #                     wi-*/name-task.md              → symlink to SKILL.md
@@ -22,17 +30,11 @@
 #   - SKILL.md must have frontmatter with a 'name' field (e.g., `name: name`)
 #   - Skill name must match pattern: lowercase letters, numbers, hyphens only
 #
-# Usage: ./wi-base/refresh-skills.sh [options] [wi-directory...]
-# Options:
-#   --opencode-only    Create symlinks only for opencode (default: both opencode and pi)
-#   --pi-only          Create symlinks only for pi
-#   --both             Create symlinks for both opencode and pi (default)
+# Usage: ./wi-base/refresh-skills.sh [--name-audit] [wi-directory...]
 # Examples:
-#   ./wi-base/refresh-skills.sh                    # Auto-discover all wi-* directories, both harnesses
-#   ./wi-base/refresh-skills.sh --pi-only          # Pi only
-#   ./wi-base/refresh-skills.sh wi-idempiere-admin       # Single directory, both harnesses
-#   ./wi-base/refresh-skills.sh --opencode-only wi-idempiere-admin  # Opencode only
-# 
+#   ./wi-base/refresh-skills.sh                     # Full refresh: every wi-* directory
+#   ./wi-base/refresh-skills.sh wi-idempiere-admin  # Partial refresh: one directory
+#
 # A skill name claimed by two sources stops the run before anything is
 # touched; every duplicate is listed, with the likely cause and the fix.
 #
@@ -41,28 +43,13 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OPENCODE_SKILLS_DIR="$REPO_ROOT/.opencode/skills"
-PI_SKILLS_DIR="$REPO_ROOT/.pi/skills"
+SKILLS_DIR="$REPO_ROOT/.agents/skills/oeig"
 
-# Determine which harnesses to target
-TARGET_HARNESS="both"
 NAME_AUDIT=false
 POSITIONAL_ARGS=()
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --opencode-only)
-            TARGET_HARNESS="opencode"
-            shift
-            ;;
-        --pi-only)
-            TARGET_HARNESS="pi"
-            shift
-            ;;
-        --both)
-            TARGET_HARNESS="both"
-            shift
-            ;;
         --name-audit)
             NAME_AUDIT=true
             shift
@@ -70,14 +57,12 @@ while [[ $# -gt 0 ]]; do
         -h|--help)
             echo "Usage: $0 [options] [wi-directory...]"
             echo "Options:"
-            echo "  --opencode-only    Create symlinks only for opencode"
-            echo "  --pi-only          Create symlinks only for pi"
-            echo "  --both             Create symlinks for both (default)"
             echo "  --name-audit       List sources whose frontmatter name lacks the type suffix"
             echo "                     its filename implies (default: print only a one-line count)"
             echo ""
             echo "Publishes *-tool and *-task sources (single-file and directory forms)"
-            echo "from each wi-* directory as skills under .opencode/skills/ and .pi/skills/."
+            echo "from each wi-* directory as skills under .agents/skills/oeig/. With no"
+            echo "directory arguments, the whole oeig/ subdirectory is deleted and rebuilt."
             echo "When any source's frontmatter name lacks the type suffix, the default emits"
             echo "one summary line at the end; --name-audit lists each source. Exit status"
             echo "stays 0 either way. Renaming may need human judgment — the source basename"
@@ -285,72 +270,59 @@ fi
 # PHASE 3: Processing - Create symlinks
 #
 # Cleanup behavior:
-#   - Full refresh (no args):  wipe entire skills dir, then regenerate all skills.
-#                              This removes orphaned skills whose source was deleted.
+#   - Full refresh (no args):  delete the whole oeig/ subdirectory, then regenerate
+#                              every skill. This drops orphans whose source was
+#                              deleted. Only oeig/ is deleted -- never its siblings
+#                              in .agents/skills/, which other installers own.
 #   - Partial refresh (args):  only remove per-skill entries that will be regenerated,
 #                              leaving unrelated skills intact.
 if $IS_FULL_REFRESH; then
-    [[ "$TARGET_HARNESS" == "opencode" || "$TARGET_HARNESS" == "both" ]] && rm -rf "$OPENCODE_SKILLS_DIR"
-    [[ "$TARGET_HARNESS" == "pi" || "$TARGET_HARNESS" == "both" ]] && rm -rf "$PI_SKILLS_DIR"
+    rm -rf "$SKILLS_DIR"
+
+    # MIGRATION(remove after 2027-03-14): skills moved from .pi/skills and
+    # .opencode/skills to .agents/skills/oeig on 2026-12-14. This block clears
+    # the legacy trees so pi does not list stale duplicates. Delete it once
+    # every workspace has run a full refresh. Full refresh only: a partial run
+    # would leave pi with just the few skills it republished.
+    for legacy in .pi/skills .opencode/skills; do
+        if [[ -e "$REPO_ROOT/$legacy" ]]; then
+            rm -rf "${REPO_ROOT:?}/$legacy"
+            echo "Migrated: removed legacy $legacy/ (skills now live in .agents/skills/oeig/)"
+        fi
+    done
 fi
 
-# Ensure skill root directories exist for enabled harnesses
-[[ "$TARGET_HARNESS" == "opencode" || "$TARGET_HARNESS" == "both" ]] && mkdir -p "$OPENCODE_SKILLS_DIR"
-[[ "$TARGET_HARNESS" == "pi" || "$TARGET_HARNESS" == "both" ]] && mkdir -p "$PI_SKILLS_DIR"
+mkdir -p "$SKILLS_DIR"
 
 for entry in "${skill_map[@]}"; do
     skill_name="${entry%%:*}"
     rest="${entry#*:}"
     source_type="${rest%%:*}"
-    rest="${rest#*:}"
-    source_dir="${rest%%:*}"
-    source_path="${rest#*:}"
-    
+    rest="${rest#*:}"            # strip source_type
+    source_path="${rest#*:}"     # strip wi_dir
+
     # Remove any existing entry for this skill name before recreating.
-    # On full refresh this is a no-op (parent was wiped). On partial refresh
+    # On full refresh this is a no-op (oeig/ was deleted). On partial refresh
     # this handles both forms (symlink to dir, or directory containing SKILL.md)
     # and transitions between the two forms cleanly.
-    [[ "$TARGET_HARNESS" == "opencode" || "$TARGET_HARNESS" == "both" ]] && rm -rf "$OPENCODE_SKILLS_DIR/$skill_name"
-    [[ "$TARGET_HARNESS" == "pi" || "$TARGET_HARNESS" == "both" ]] && rm -rf "$PI_SKILLS_DIR/$skill_name"
-    
+    rm -rf "${SKILLS_DIR:?}/$skill_name"
+
     if [[ "$source_type" == "directory" ]]; then
         # Directory structure: symlink to the directory itself
-        if [[ "$TARGET_HARNESS" == "opencode" || "$TARGET_HARNESS" == "both" ]]; then
-            rel_path=$(realpath --relative-to="$OPENCODE_SKILLS_DIR" "$source_path")
-            ln -s "$rel_path" "$OPENCODE_SKILLS_DIR/$skill_name"
-        fi
-        
-        if [[ "$TARGET_HARNESS" == "pi" || "$TARGET_HARNESS" == "both" ]]; then
-            rel_path=$(realpath --relative-to="$PI_SKILLS_DIR" "$source_path")
-            ln -s "$rel_path" "$PI_SKILLS_DIR/$skill_name"
-        fi
-        
+        rel_path=$(realpath --relative-to="$SKILLS_DIR" "$source_path")
+        ln -s "$rel_path" "$SKILLS_DIR/$skill_name"
         echo "$skill_name ← $(basename "$source_path")/"
     else
         # Single file structure: symlink to SKILL.md
-        if [[ "$TARGET_HARNESS" == "opencode" || "$TARGET_HARNESS" == "both" ]]; then
-            mkdir -p "$OPENCODE_SKILLS_DIR/$skill_name"
-            rel_path=$(realpath --relative-to="$OPENCODE_SKILLS_DIR/$skill_name" "$source_path")
-            ln -s "$rel_path" "$OPENCODE_SKILLS_DIR/$skill_name/SKILL.md"
-        fi
-        
-        if [[ "$TARGET_HARNESS" == "pi" || "$TARGET_HARNESS" == "both" ]]; then
-            mkdir -p "$PI_SKILLS_DIR/$skill_name"
-            rel_path=$(realpath --relative-to="$PI_SKILLS_DIR/$skill_name" "$source_path")
-            ln -s "$rel_path" "$PI_SKILLS_DIR/$skill_name/SKILL.md"
-        fi
-        
+        mkdir -p "$SKILLS_DIR/$skill_name"
+        rel_path=$(realpath --relative-to="$SKILLS_DIR/$skill_name" "$source_path")
+        ln -s "$rel_path" "$SKILLS_DIR/$skill_name/SKILL.md"
         echo "$skill_name ← $(basename "$source_path")"
     fi
 done
 
 echo ""
-case "$TARGET_HARNESS" in
-    opencode) published_in=".opencode/skills/" ;;
-    pi)       published_in=".pi/skills/" ;;
-    both)     published_in=".opencode/skills/ and .pi/skills/" ;;
-esac
-echo "=== Skills refreshed: ${#skill_map[@]} published in $published_in ==="
+echo "=== Skills refreshed: ${#skill_map[@]} published in .agents/skills/oeig/ ==="
 
 # Name audit: by default, emit a one-line summary when any source's
 # frontmatter name lacks the type suffix its filename implies. With
