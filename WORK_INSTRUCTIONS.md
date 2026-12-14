@@ -14,6 +14,7 @@
   - [What to Include](#what-to-include)
   - [What to Exclude](#what-to-exclude)
   - [Decision Framework](#decision-framework)
+  - [Vendor Documentation and Tooling](#vendor-documentation-and-tooling)
   - [Media Selection](#media-selection)
 - [Scratch Files](#scratch-files)
 - [README](#readme)
@@ -178,7 +179,7 @@ Include content that is **specific to your organization**:
 Exclude content that is **general knowledge or industry standard**:
 - General concepts (e.g., "what is an invoice")
 - Industry standard processes (e.g., "how accounting works")
-- Tool vendor documentation (e.g., "how to use a spreadsheet")
+- Tool vendor documentation (e.g., "how to use a spreadsheet") — see [Vendor Documentation and Tooling](#vendor-documentation-and-tooling)
 - Widely available tutorials (e.g., "how to write markdown")
 
 ### Decision Framework
@@ -188,6 +189,25 @@ When writing, ask yourself:
 2. **Could AI answer this from general knowledge?** → Exclude it
 3. **Does this explain HOW we do it differently?** → Include it
 4. **Does this explain WHAT something is generally?** → Exclude it
+
+### Vendor Documentation and Tooling
+
+The purpose of this section is to decide what a work instruction says about something a vendor maintains. A vendor is whoever maintains it outside `oeig-io`, commercial or open source. Their documentation and tooling include docs, API references, changelogs, source code, CLIs, libraries, skills, MCP servers, and sandboxes.
+
+This is important because the vendor keeps its material current and we cannot. A copy is right the day it is written and wrong from the day the vendor changes, with nothing to say which day that was.
+
+**Reference what the vendor maintains; write only what is ours:**
+
+- Where the vendor's documentation and tooling live on our hosts, and how to install and verify each. A table with a verify command and a source link per row is routing, not an inventory — see [Discovery Over Inventory](#discovery-over-inventory).
+- Our configuration, credentials, and conventions.
+- Which of several overlapping vendor surfaces to use for which job.
+- Behavior we verified that differs from what the vendor implies, quoted with the exact error text.
+
+**State the precedence in the work instruction:** the vendor wins on its own product; the work instruction wins on our wiring.
+
+**Restate a vendor fact only when an actor would otherwise miss a deadline or an irreversible step** — one line, linked to the source. A guardrail behind a hop gets skipped.
+
+**A vendored copy is the one sanctioned copy:** verbatim, frozen at a named version, with its origin recorded, and kept only to pin a contract our scripts depend on.
 
 ### Media Selection
 
@@ -421,7 +441,7 @@ Be consistent with how you refer to tool objects:
   - Example: ERP => Sales Order window => Line subtab => Process toolbar => Copy Lines process
   - Pattern: System => Window => Tab => Section => Action
 
-**What to include in tool documents:**
+**What to include in tool documents** — for a vendor's tool, only what its own documentation does not cover (see [Vendor Documentation and Tooling](#vendor-documentation-and-tooling)):
 - How to launch or access the tool
 - Navigation patterns within the tool
 - Key interface elements and their purpose
@@ -526,7 +546,7 @@ The purpose of this section is to decide what belongs in `SKILL.md` versus a com
 
 This is important because skills are *loaded*, not browsed. Only a skill's `name` and `description` stay in context; an actor must choose to read `SKILL.md`, then choose again to read anything deeper. Every hop is a decision that can be skipped — and an actor who finds `SKILL.md` apparently complete will invent a flag rather than go looking for the real one. A README is read by a human who follows links at no cost, so the parent/child split that suits README trees is the wrong instinct here.
 
-**`SKILL.md` must stand alone for the primary use cases.** An actor that reads only `SKILL.md` should complete the common paths correctly, including how to invoke any bundled script and the flags those paths require. Scripts live in `scripts/` for maintainability — that is a code-organization choice, not a documentation boundary. Documenting how to run them is not duplication.
+**`SKILL.md` must stand alone for the primary use cases.** An actor that reads only `SKILL.md` should complete the common paths correctly, including how to invoke any bundled script and the flags those paths require. Scripts live in `scripts/` for maintainability — that is a code-organization choice, not a documentation boundary. Documenting how to run them is not duplication. This applies to what we own: for a vendor's tool, `SKILL.md` stands alone for our wiring and names the vendor's skill or page for the rest — see [Vendor Documentation and Tooling](#vendor-documentation-and-tooling).
 
 **Split by how often content is needed, not by where the files live.**
 
