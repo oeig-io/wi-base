@@ -22,6 +22,7 @@
   - [Discovery Over Inventory](#discovery-over-inventory)
   - [Structure](#structure)
   - [When to Create a README](#when-to-create-a-readme)
+- [Contracts](#contracts)
 - [Work Instruction Types](#work-instruction-types)
   - [Principles](#principles)
   - [Roles](#roles)
@@ -48,7 +49,9 @@
 
 The purpose of this document is to help the team write clear, concise and conformant work instructions and the documentation around them. Reference this document when making changes to any work instructions in any repository. Adhere to the following 'Document Maintenance Guidelines' section.
 
-It governs two layers, and they reach different distances. The **style** rules — DRY, purpose-first, word liability, no real data — govern everything we write anywhere, including prompts, READMEs, and commit messages. The [README](#readme) rules govern every `oeig-io` repository we author. The **structure** rules — work instruction types, naming, frontmatter, and directory shape — govern `wi-*` repositories.
+It governs two layers, and they reach different distances. The **style** rules — DRY, purpose-first, word liability, no real data — govern everything we write anywhere, including prompts, READMEs, commit messages, and the file headers, comments, and templates that a skill points to. The [README](#readme) rules govern every `oeig-io` repository we author. The **structure** rules — work instruction types, naming, frontmatter, and directory shape — govern `wi-*` repositories.
+
+A repository family with a contract — `host-*`, `install-*` — applies this document as its contract says. See [Contracts](#contracts).
 
 ## Document Maintenance Guidelines
 
@@ -63,7 +66,7 @@ The following are core principles of maintaining clear, concise anti-fragile and
 - **Avoid line number references**: Use searchable string references (e.g., "see Parameters Record Pattern")
 - **Prefer search terms over file references**: use searchable string references instead direct file references when appropriate
 - **Do not inventory what the filesystem can list**: if a line is derivable from a filename, a frontmatter `description`, or a child directory's README, replace the list with a discovery command — see [Discovery Over Inventory](#discovery-over-inventory)
-- **Skills reference skills, not READMEs**: Reference another skill by its name (the frontmatter `name`) — a README exists to help maintain a repo's work instructions, so anything an actor needs to succeed belongs in a skill
+- **Skills reference skills, not READMEs**: Reference another skill by its name (the frontmatter `name`) — a README exists to help maintain a repo's work instructions, so anything an actor needs to succeed belongs in a skill. Two exceptions: a [Real Values](#real-values) declaration, and an operation true of exactly one instance, which lives with that instance — name its repository and section (`host-<name>` => "Add a User")
 - **Avoid numbered cross-references**: Reference sections by name, not number (e.g., "see UUID Pattern" not "see Pattern 13") - numbered references break when content is reordered
 - **Current references only**: Remove historical context and deprecated approaches
 - **Maintain TOC**: Update the table of contents when adding or removing major sections and only include ## and ### sections
@@ -111,7 +114,7 @@ Visibility decides only whether a register is *permitted*, never whether an exam
 
 The fixed heading is what makes this auditable — `rg -l '^## Real Values' */README.md` enumerates every register in the workspace before a visibility change, which no prose convention can.
 
-The declaration lives in the README because it is maintenance metadata: it answers "may this repo hold real values, and where" for whoever audits or publishes the repo, and it must be findable without opening a skill. This is the one case where a skill may point at a README, and only for that governance — see [Skills reference skills, not READMEs](#document-maintenance-guidelines). The skill holding the register still states locally whatever an actor needs to act correctly, which is that its own examples use placeholders.
+The declaration lives in the README because it is maintenance metadata: it answers "may this repo hold real values, and where" for whoever audits or publishes the repo, and it must be findable without opening a skill. This is one of the two cases where a skill may point at a README, and only for that governance — see [Skills reference skills, not READMEs](#document-maintenance-guidelines). The skill holding the register still states locally whatever an actor needs to act correctly, which is that its own examples use placeholders.
 
 **Instance and internal repos are different by design.** A `host-*` repo is private and holds the real names, paths, and operational detail of the one instance it serves — that is its purpose, so it needs no declaration. The same holds for internal company documentation. The declaration discipline exists for repos where placeholders are the norm and a register is the exception.
 
@@ -326,6 +329,31 @@ A repository's root README does a little more so anyone (human or AI) can tell a
 **Existing directories.** Give a directory you create its README in the same change. An existing directory without one is deferred work: add the README while you are working there and know why the directory exists; when you do not know, name the gap rather than guess — see [Progressive Conformance](#progressive-conformance).
 
 Don't add a README that would only restate its parent or duplicate a work instruction's summary.
+
+## Contracts
+
+The purpose of this section is to define a contract — the standard every repository in one family meets — and how it relates to this document.
+
+This is important because a family such as `host-*` has requirements no other repository shares. Without one home, those requirements scatter into READMEs and skills; without a fixed tie back to this document, a family drifts into a second standard.
+
+**What a contract is.** One document per repository family, named for its prefix: `host-contract.md` governs every `host-*` repository. It lives in the repository that owns the family's tooling. A repository conforms to its family's contract; it never has one of its own.
+
+**How it relates to this document.** This document is the standard; a contract extends it, never competes with it:
+
+- A contract adds what is true only of its family — structure, naming, lifecycle, deployment.
+- Where this document applies differently to the family, the contract says so under a `## Work Instruction Conformance` heading. Each item names the section it adjusts, what changes, and why. A contract with nothing to adjust says "None", so the reader knows the question was asked.
+- Anything a contract does not name follows this document. A contract governs only its own family: it cannot change how any other repository, skills included, is written.
+- A contract is written to this document's style. It may say how its own requirements apply progressively; otherwise [Progressive Conformance](#progressive-conformance) applies.
+
+**Finding one.** Before changing a repository, read its family's conformance section. From the workspace root:
+
+```bash
+rg -l '^## Work Instruction Conformance' --glob '*-contract.md'
+```
+
+A family without a contract follows this document as written.
+
+**When to create one.** When a family has requirements every member must meet beyond this document — not before.
 
 ## Work Instruction Types
 
