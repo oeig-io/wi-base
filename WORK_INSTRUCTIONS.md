@@ -146,7 +146,7 @@ The purpose of this section is to offer a shared way to talk about who a work in
 
 This is a consideration rather than a rule. The idea is young and will evolve alongside our tooling, so treat it as vocabulary worth holding in mind while you write.
 
-- **me** — someone says "I want to think about the following ...". Consider a personal repo, where an idea can be rough and still be useful. See the `personal-repo-tool` skill for what belongs in one.
+- **me** — someone says "I want to think about the following ...". Consider a personal `me-*` repo, where an idea can be rough and still be useful. See the `personal-repo-tool` skill for what belongs in one.
 - **we** — a `wi-*` repo. This is how we share skills, and it is where most work instructions live.
 - **enterprise** — today every actor sees every skill we share; as the infrastructure evolves, a role's world will shrink to the skills that role needs.
 
@@ -336,7 +336,7 @@ The purpose of this section is to define a contract — the standard every repos
 
 This is important because a family such as `host-*` has requirements no other repository shares. Without one home, those requirements scatter into READMEs and skills; without a fixed tie back to this document, a family drifts into a second standard.
 
-**What a contract is.** One document per repository family, named for its prefix: `host-contract.md` governs every `host-*` repository. It lives in the repository that owns the family's tooling. A repository conforms to its family's contract; it never has one of its own.
+**What a contract is.** One document per repository family, named for its prefix: `host-contract.md` governs every `host-*` repository. It lives in the repository that owns the family's tooling. A repository conforms to its family's contract; it never has one of its own. The families themselves, and every other convention a repository name carries, are defined in the `repo-name-convention-tool` skill (`wi-github`).
 
 **How it relates to this document.** This document is the standard; a contract extends it, never competes with it:
 
