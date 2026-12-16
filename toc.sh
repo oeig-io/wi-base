@@ -72,13 +72,16 @@ generate_toc() {
         fi
         shopt -u nocasematch
 
+        # Strip inline markup from the link text: `code`, **bold**, and
+        # *emphasis*. A lone asterisk is text, not markup, so it stays: the
+        # glob in "What a host-* Repo Is" must survive into the TOC.
+        # shellcheck disable=SC2016
+        clean=$(printf '%s' "$text" | sed -E 's/`//g; s/\*\*//g; s/\*([^*[:space:]]([^*]*[^*[:space:]])?)\*/\1/g')
+
         # Generate the anchor the way GitHub does: lowercase, spaces to
         # hyphens, and drop everything except letters, digits, hyphens and
-        # underscores. Strip the inline markdown `code` and **bold** so they do
-        # not leave stray characters in the link. Underscores stay: they are
-        # part of identifiers such as `web_search` or AD_Package_Exp, and
-        # GitHub keeps them in the anchor.
-        clean="${text//[\`*]/}"
+        # underscores. Underscores stay: they are part of identifiers such as
+        # `web_search` or AD_Package_Exp, and GitHub keeps them in the anchor.
         anchor=$(echo "$clean" | tr '[:upper:]' '[:lower:]' | tr ' ' '-' | sed 's/[^a-z0-9_-]//g')
 
         # Duplicate headings get -1, -2 ... exactly as GitHub numbers them
