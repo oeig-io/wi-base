@@ -109,7 +109,7 @@ Visibility decides only whether a register is *permitted*, never whether an exam
 
 1. The repository is private.
 2. Its README declares the register under a `## Real Values` heading, naming what is real and **why it must be**.
-3. The real values are confined to that one named section of one document.
+3. The real values are confined to that one named section of one document, or to one declared directory that holds nothing else.
 4. The declaration carries a **relocation trigger**: what happens before the repo becomes public or the register moves.
 
 The fixed heading is what makes this auditable — `rg -l '^## Real Values' */README.md` enumerates every register in the workspace before a visibility change, which no prose convention can.
