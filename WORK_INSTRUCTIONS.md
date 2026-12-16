@@ -146,7 +146,7 @@ The purpose of this section is to offer a shared way to talk about who a work in
 
 This is a consideration rather than a rule. The idea is young and will evolve alongside our tooling, so treat it as vocabulary worth holding in mind while you write.
 
-- **me** — someone says "I want to think about the following ...". Consider a personal repo, where an idea can be rough and still be useful. See the `personal-repo` skill for what belongs in one.
+- **me** — someone says "I want to think about the following ...". Consider a personal repo, where an idea can be rough and still be useful. See the `personal-repo-tool` skill for what belongs in one.
 - **we** — a `wi-*` repo. This is how we share skills, and it is where most work instructions live.
 - **enterprise** — today every actor sees every skill we share; as the infrastructure evolves, a role's world will shrink to the skills that role needs.
 
