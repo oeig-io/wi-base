@@ -243,7 +243,7 @@ This is important because a machine that several people share gives them one fil
 scratch=$(mktemp -d)
 ```
 
-A shared server we run must give each of its users a private scratch directory — see `container-management/host-contract.md` → "Shared Users".
+A shared server we run must give each of its users a private scratch directory — see `wi-container-management/host-contract.md` → "Shared Users".
 
 ## README
 
