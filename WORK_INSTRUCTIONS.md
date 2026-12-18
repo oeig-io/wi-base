@@ -22,6 +22,7 @@
   - [Discovery Over Inventory](#discovery-over-inventory)
   - [Structure](#structure)
   - [When to Create a README](#when-to-create-a-readme)
+- [Planning Documents](#planning-documents)
 - [Contracts](#contracts)
 - [Work Instruction Types](#work-instruction-types)
   - [Principles](#principles)
@@ -49,7 +50,7 @@
 
 The purpose of this document is to help the team write clear, concise and conformant work instructions and the documentation around them. Reference this document when making changes to any work instructions in any repository. Adhere to the following 'Document Maintenance Guidelines' section.
 
-It governs two layers, and they reach different distances. The **style** rules — DRY, purpose-first, word liability, no real data — govern everything we write anywhere, including prompts, READMEs, commit messages, and the file headers, comments, and templates that a skill points to. The [README](#readme) rules govern every `oeig-io` repository we author. The **structure** rules — work instruction types, naming, frontmatter, and directory shape — govern `wi-*` repositories.
+It governs two layers, and they reach different distances. The **style** rules — DRY, purpose-first, word liability, no real data — govern everything we write anywhere, including prompts, READMEs, commit messages, and the file headers, comments, and templates that a skill points to. The [README](#readme) and [Planning Documents](#planning-documents) rules govern every `oeig-io` repository we author. The **structure** rules — work instruction types, naming, frontmatter, and directory shape — govern `wi-*` repositories.
 
 A repository family with a contract — `host-*`, `install-*` — applies this document as its contract says. See [Contracts](#contracts).
 
@@ -68,7 +69,7 @@ The following are core principles of maintaining clear, concise anti-fragile and
 - **Do not inventory what the filesystem can list**: if a line is derivable from a filename, a frontmatter `description`, or a child directory's README, replace the list with a discovery command — see [Discovery Over Inventory](#discovery-over-inventory)
 - **Skills reference skills, not READMEs**: Reference another skill by its name (the frontmatter `name`) — a README exists to help maintain a repo's work instructions, so anything an actor needs to succeed belongs in a skill. Two exceptions: a [Real Values](#real-values) declaration, and an operation true of exactly one instance, which lives with that instance — name its repository and section (`host-<name>` => "Add a User")
 - **Avoid numbered cross-references**: Reference sections by name, not number (e.g., "see UUID Pattern" not "see Pattern 13") - numbered references break when content is reordered
-- **Current references only**: Remove historical context and deprecated approaches
+- **Current references only**: Remove historical context and deprecated approaches from work instructions — a plan keeps its history until it is archived (see [Planning Documents](#planning-documents))
 - **Maintain TOC**: Update the table of contents when adding or removing major sections and only include ## and ### sections
 
 ## CRITICAL: No Real User or Company Data
@@ -311,7 +312,7 @@ Brief description of purpose and integration (2-3 sentences).
 
 **Give each directory you author a README that says why it exists.** This is the default, and it is what keeps inventories from forming: a directory that explains itself leaves its parent nothing to list. When you are tempted to describe a child in its parent, write it into the child's README instead.
 
-**Be pragmatic about common names.** A directory whose common name already says why it exists — `pictures/`, `scripts/`, `planning/` — can go without one, because the name does the README's job and leaves the parent nothing to explain either. The test: if you would want to annotate the directory in its parent, it needs its own README.
+**Be pragmatic about common names.** A directory whose common name already says why it exists — `pictures/`, `scripts/`, `planning/`, `archive/` — can go without one, because the name does the README's job and leaves the parent nothing to explain either. The test: if you would want to annotate the directory in its parent, it needs its own README.
 
 A subdirectory's README can be two sentences: why the directory exists, and how it differs from its siblings. Describe its layout only when that is not self-evident, and never list what it holds.
 
@@ -329,6 +330,28 @@ A repository's root README does a little more so anyone (human or AI) can tell a
 **Existing directories.** Give a directory you create its README in the same change. An existing directory without one is deferred work: add the README while you are working there and know why the directory exists; when you do not know, name the gap rather than guess — see [Progressive Conformance](#progressive-conformance).
 
 Don't add a README that would only restate its parent or duplicate a work instruction's summary.
+
+## Planning Documents
+
+The purpose of this section is to say where a planning document lives and what happens to it when it goes stale.
+
+This is important because a plan reads as current until something says otherwise. A stale plan beside live ones steers the next reader — especially an AI session that loads the whole directory — toward decisions we already reversed.
+
+**A plan lives in the owning repo's `planning/` directory.** It is a working document, not a work instruction: it may carry history, options, and dead ends, so [Current references only](#document-maintenance-guidelines) and [Directory Structure](#directory-structure) do not bind it. What a plan settles moves into the skill, README, or issue that owns it — see `github-issue-management-tool` → "File It Last".
+
+**When a plan goes stale, move it to `planning/archive/`.** A plan is stale when it is superseded, abandoned, or done and no longer guides work. When only part of it is stale, revise it in place. A plan that is a directory moves whole.
+
+```bash
+git mv planning/<name>.md planning/archive/<name>.md
+```
+
+- **Keep the filename.** The directory says archived and git says when — no `-archived`, `-deprecated`, or `.archive.<date>` suffix.
+- **Add one banner line under the title** with the date, the reason, and the successor if there is one:
+  `> ⚠️ **Archived YYYY-MM-DD** — superseded by [<successor>](../<successor>.md). Links inside are not maintained.`
+- **Repoint live references in the same change.** Leave the links inside the archived plan alone.
+- **Do not edit an archived plan.** To revive one, `git mv` it back and remove the banner.
+
+`archive/` means the same thing wherever it appears: kept, but no longer the working version. Like `planning/`, it needs no README and no index — `ls planning/archive/` is the index.
 
 ## Contracts
 
